@@ -56,8 +56,10 @@ const labels: Record<string, string> = {
 };
 export function ProfessionalRegistrationForm({
   registration,
+  alreadyActive = false,
 }: {
   registration: GetProfessionalRegistration200;
+  alreadyActive?: boolean;
 }) {
   const router = useRouter();
   const [cpf, setCpf] = useState("");
@@ -67,6 +69,8 @@ export function ProfessionalRegistrationForm({
     contentHash: string;
     contentMd: string;
   } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
   useEffect(() => {
     getMyLegalDocuments()
       .then((res) => {
@@ -79,8 +83,6 @@ export function ProfessionalRegistrationForm({
       })
       .catch(() => setMessage("Falha ao carregar o termo."));
   }, []);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
   return (
     <section className="rounded-2xl border bg-card p-5 space-y-4">
       <div>
@@ -141,8 +143,10 @@ export function ProfessionalRegistrationForm({
             });
             setMessage(
               result.status === 200
-                ? "Declaração registrada. Recursos profissionais liberados conforme seu plano."
-                : "Revise os dados. Se necessário, procure o suporte.",
+                ? alreadyActive
+                  ? "Dados profissionais atualizados com sucesso."
+                  : "Declaração registrada. Recursos profissionais liberados conforme seu plano."
+                : "Revise os dados informados e tente novamente.",
             );
             if (result.status === 200) {
               setCpf("");
@@ -243,7 +247,11 @@ export function ProfessionalRegistrationForm({
           prescrições realizadas.
         </label>
         <Button disabled={busy || !term}>
-          {busy ? "Enviando…" : "Ativar credenciais profissionais"}
+          {busy
+            ? "Enviando…"
+            : alreadyActive
+              ? "Atualizar dados profissionais"
+              : "Ativar credenciais profissionais"}
         </Button>
         <p role="status" className="text-sm">
           {message}
