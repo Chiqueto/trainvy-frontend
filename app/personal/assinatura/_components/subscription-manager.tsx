@@ -437,7 +437,7 @@ export function SubscriptionManager({
             <div>
               <span className="text-muted-foreground block">
                 {sub.status === "TRIALING"
-                  ? "Término do Trial"
+                  ? "Fim do período de teste"
                   : "Próxima Renovação / Pago até"}
               </span>
               <strong className="text-foreground text-sm">

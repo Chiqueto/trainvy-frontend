@@ -71,6 +71,9 @@ const labels: Record<string, string> = {
   AI_CHAT: "Assistente de IA",
   AI_PLAN_GENERATION: "Planejamento com IA",
   SOURCE_LIBRARY: "Biblioteca de fontes",
+  WORKOUT_PLAN_LIMIT: "Planos próprios ilimitados",
+  WORKOUT_DAY_LIMIT: "Treinos ilimitados por ficha",
+  PERIODIZATIONS: "Periodizações completas",
 };
 
 type SignupStep = 1 | 2 | 3;
@@ -559,24 +562,40 @@ export function SignupForm({
                           </span>
                           <small className={styles.planPeriod}>/ mês</small>
                         </div>
+                        {plan.annualPriceInCents != null && (
+                          <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                            ou{" "}
+                            {new Intl.NumberFormat("pt-BR", {
+                              style: "currency",
+                              currency: plan.currency,
+                            }).format(plan.annualPriceInCents / 100)}
+                            /ano · 2 meses grátis
+                          </span>
+                        )}
                         {plan.description && (
                           <span className={styles.planDescription}>
                             {plan.description}
                           </span>
                         )}
                         <span className={styles.planEntitlements}>
-                          {plan.entitlements.map((e) => (
-                            <span key={e.entitlement}>
-                              <Check size={11} />
-                              <span>
-                                {e.entitlement === "MANAGE_ATHLETES"
-                                  ? e.limitValue != null
-                                    ? `Até ${e.limitValue} alunos`
-                                    : "Alunos ilimitados"
-                                  : `${labels[e.entitlement] ?? e.entitlement}${e.limitValue != null ? `: ${e.limitValue}` : ""}`}
+                          {plan.entitlements
+                            .filter(
+                              (e) =>
+                                e.entitlement !== "WORKOUT_PLAN_LIMIT" &&
+                                e.entitlement !== "WORKOUT_DAY_LIMIT",
+                            )
+                            .map((e) => (
+                              <span key={e.entitlement}>
+                                <Check size={11} />
+                                <span>
+                                  {e.entitlement === "MANAGE_ATHLETES"
+                                    ? e.limitValue != null
+                                      ? `Até ${e.limitValue} alunos`
+                                      : "Alunos ilimitados"
+                                    : `${labels[e.entitlement] ?? e.entitlement}${e.limitValue != null ? `: ${e.limitValue}` : ""}`}
+                                </span>
                               </span>
-                            </span>
-                          ))}
+                            ))}
                         </span>
                       </button>
                     ))}
