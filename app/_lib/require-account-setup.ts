@@ -1,9 +1,9 @@
 import { redirect } from "next/navigation";
-import { getCommercialContext } from "./api/fetch-generated";
+import { getCachedCommercialContext } from "./server-context";
 
 // Setup guard, not an entitlement/paywall guard. Existing accounts pass after migration.
-export async function requireAccountSetup() {
-  const result = await getCommercialContext({ cache: "no-store" });
+export async function requireAccountSetup(): Promise<void> {
+  const result = await getCachedCommercialContext();
   if (result.status === 401) redirect("/auth");
   if (result.status !== 200)
     throw new Error("Não foi possível verificar sua conta.");

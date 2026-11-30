@@ -1,13 +1,12 @@
 import { PlanLegalLabel } from "@/app/_components/plan-legal-label";
 import { redirect } from "next/navigation";
-import { authClient } from "@/app/_lib/auth-client";
-import { headers } from "next/headers";
 import { canEditPersonalWorkout } from "@/app/_lib/can-edit-personal-workout";
 import {
-  getCommercialContext,
-  getWorkoutDay,
-  getUserTrainData,
-} from "@/app/_lib/api/fetch-generated";
+  getCachedCommercialContext,
+  getCachedSession,
+  getCachedUserTrainData,
+} from "@/app/_lib/server-context";
+import { getWorkoutDay } from "@/app/_lib/api/fetch-generated";
 import Link from "next/link";
 import dayjs from "dayjs";
 import { WorkoutCover } from "@/app/_components/workout-cover";
@@ -46,21 +45,22 @@ export default async function WorkoutDayPage({
 }: {
   params: Promise<{ id: string; dayId: string }>;
 }) {
-  const session = await authClient.getSession({
-    fetchOptions: {
-      headers: await headers(),
-    },
-  });
+  const today = dayjs();
+  const [
+    { id: workoutPlanId, dayId },
+    session,
+    workoutDayData,
+    trainData,
+    commercialRes,
+  ] = await Promise.all([
+    params,
+    getCachedSession(),
+    params.then(({ id, dayId }) => getWorkoutDay(id, dayId)),
+    getCachedUserTrainData(),
+    getCachedCommercialContext().catch(() => null),
+  ]);
 
   if (!session.data?.user) redirect("/auth");
-
-  const { id: workoutPlanId, dayId } = await params;
-  const today = dayjs();
-  const [workoutDayData, trainData, commercialRes] = await Promise.all([
-    getWorkoutDay(workoutPlanId, dayId),
-    getUserTrainData({ cache: "no-store" }),
-    getCommercialContext({ cache: "no-store" }).catch(() => null),
-  ]);
 
   const isCoach =
     commercialRes?.status === 200 && commercialRes.data.accountType === "COACH";

@@ -1,10 +1,8 @@
 import { redirect } from "next/navigation";
 import { BottomNav } from "@/app/_components/bottom-nav";
-import {
-  getCoachBillingOverview,
-  getCommercialContext,
-} from "@/app/_lib/api/fetch-generated";
+import { getCoachBillingOverview } from "@/app/_lib/api/fetch-generated";
 import { requireAccountSetup } from "@/app/_lib/require-account-setup";
+import { getCachedCommercialContext } from "@/app/_lib/server-context";
 import { PersonalHeader } from "../_components/personal-header";
 import { SubscriptionManager } from "./_components/subscription-manager";
 
@@ -15,10 +13,9 @@ export default async function PersonalSubscriptionPage({
 }: {
   searchParams: Promise<{ checkout?: string }>;
 }) {
-  await requireAccountSetup();
-
-  const [commercialRes, billingRes, resolvedParams] = await Promise.all([
-    getCommercialContext({ cache: "no-store" }),
+  const [, commercialRes, billingRes, resolvedParams] = await Promise.all([
+    requireAccountSetup(),
+    getCachedCommercialContext(),
     getCoachBillingOverview({ cache: "no-store" }),
     searchParams,
   ]);

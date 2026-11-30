@@ -4,17 +4,18 @@ import { ArrowLeft } from "lucide-react";
 import { BottomNav } from "@/app/_components/bottom-nav";
 import { Logo } from "@/app/_components/logo";
 import { NotificationHub } from "@/app/_components/notification-hub";
-import {
-  getCommercialContext,
-  getProfessionalRegistration,
-} from "@/app/_lib/api/fetch-generated";
+import { getProfessionalRegistration } from "@/app/_lib/api/fetch-generated";
+import { getCachedCommercialContext } from "@/app/_lib/server-context";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ProfessionalRegistrationForm } from "../_components/professional-registration-form";
 
 export const dynamic = "force-dynamic";
 
 export default async function VerificationPage() {
-  const identity = await getCommercialContext({ cache: "no-store" });
+  const [identity, registration] = await Promise.all([
+    getCachedCommercialContext(),
+    getProfessionalRegistration({ cache: "no-store" }),
+  ]);
   if (identity.status === 401) redirect("/auth");
   if (identity.status !== 200)
     throw new Error("Não foi possível verificar sua conta.");
@@ -22,7 +23,6 @@ export default async function VerificationPage() {
   if (identity.data.accountType !== "COACH") redirect("/profile");
 
   const alreadyGranted = Boolean(identity.data.professionalAccessGranted);
-  const registration = await getProfessionalRegistration({ cache: "no-store" });
 
   return (
     <div className="personal-workspace flex min-h-svh min-w-0 flex-col bg-background pb-24 lg:pb-8">

@@ -3,12 +3,12 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { BottomNav } from "@/app/_components/bottom-nav";
 import {
-  getCommercialContext,
   listCoachAthletes,
   listCoachWorkoutPlanTemplates,
   listWorkoutPlans,
 } from "@/app/_lib/api/fetch-generated";
 import { requireAccountSetup } from "@/app/_lib/require-account-setup";
+import { getCachedCommercialContext } from "@/app/_lib/server-context";
 import { PersonalHeader } from "../_components/personal-header";
 import { TemplatesList, type TemplateItem } from "./_components/templates-list";
 
@@ -26,7 +26,7 @@ export default async function PersonalTemplatesPage() {
     plansRes,
   ] = await Promise.all([
     requireAccountSetup(),
-    getCommercialContext({ cache: "no-store" }),
+    getCachedCommercialContext(),
     listCoachWorkoutPlanTemplates({ cache: "no-store" }).catch(() => null),
     listCoachAthletes({ cache: "no-store" }).catch(() => null),
     listWorkoutPlans(undefined, { cache: "no-store" }).catch(() => null),
@@ -58,20 +58,20 @@ export default async function PersonalTemplatesPage() {
   const athletes =
     athletesRes?.status === 200
       ? athletesRes.data.athletes.map((a) => ({
-          id: a.athleteId,
-          name: a.name,
-          email: a.email,
-          status: "ACTIVE",
-        }))
+        id: a.athleteId,
+        name: a.name,
+        email: a.email,
+        status: "ACTIVE",
+      }))
       : [];
 
   const coachPlans =
     plansRes?.status === 200 && plansRes.data.workoutPlans
       ? plansRes.data.workoutPlans.map((p) => ({
-          id: p.id,
-          name: p.name,
-          workoutDaysCount: p.workoutDays?.length ?? 0,
-        }))
+        id: p.id,
+        name: p.name,
+        workoutDaysCount: p.workoutDays?.length ?? 0,
+      }))
       : [];
 
   return (

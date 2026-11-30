@@ -1,14 +1,16 @@
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { requireAccountSetup } from "@/app/_lib/require-account-setup";
 import { readReturnToCookie } from "@/app/_lib/auth-return-to";
-import { authClient } from "@/app/_lib/auth-client";
-import { headers } from "next/headers";
+import {
+  getCachedCommercialContext,
+  getCachedSession,
+  getCachedUserTrainData,
+} from "@/app/_lib/server-context";
 import {
   getActiveWorkoutSession,
-  getCommercialContext,
   getHomeData,
   GetHomeData200TodayWorkoutDay,
-  getUserTrainData,
 } from "@/app/_lib/api/fetch-generated";
 import dayjs from "dayjs";
 import Image from "next/image";
@@ -35,26 +37,23 @@ export async function TrainingHome({
     return <WebEntry />;
   }
 
-  const session = await authClient.getSession({
-    fetchOptions: {
-      headers: requestHeaders,
-    },
-  });
+  const session = await getCachedSession();
 
   if (!session.data?.user) {
     if (!preferCoachWorkspace) redirect("/auth");
     return <WebEntry />;
   }
-  await requireAccountSetup();
 
-  const returnTo = await readReturnToCookie();
+  const [, returnTo, commercialRes] = await Promise.all([
+    requireAccountSetup(),
+    readReturnToCookie(),
+    getCachedCommercialContext().catch(() => null),
+  ]);
+
   if (returnTo) {
     redirect("/auth/return");
   }
 
-  const commercialRes = await getCommercialContext({ cache: "no-store" }).catch(
-    () => null,
-  );
   const isCoach =
     commercialRes?.status === 200 && commercialRes.data.accountType === "COACH";
   if (isCoach && preferCoachWorkspace) redirect("/personal");
@@ -67,7 +66,7 @@ export async function TrainingHome({
       { cache: "no-store" },
     ),
 
-    getUserTrainData({ cache: "no-store" }),
+    getCachedUserTrainData(),
     getActiveWorkoutSession().catch(() => null),
   ]);
 

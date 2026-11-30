@@ -2,10 +2,8 @@
 
 import { headers } from "next/headers";
 import { getSessionCookie } from "better-auth/cookies";
-import {
-  getCommercialContext,
-  getPublicAiAvailability,
-} from "@/app/_lib/api/fetch-generated";
+import { getPublicAiAvailability } from "@/app/_lib/api/fetch-generated";
+import { getCachedCommercialContext } from "@/app/_lib/server-context";
 
 export async function loadAiAvailability() {
   const disabled = {
@@ -17,13 +15,18 @@ export async function loadAiAvailability() {
     planningEnabled: false,
   };
   try {
-    const policy = await getPublicAiAvailability({ cache: "no-store" });
+    const hasSessionCookie = Boolean(
+      getSessionCookie(new Headers(await headers())),
+    );
+    const [policy, context] = await Promise.all([
+      getPublicAiAvailability({ cache: "no-store" }),
+      hasSessionCookie ? getCachedCommercialContext() : Promise.resolve(null),
+    ]);
     if (policy.status !== 200) return disabled;
     const flags = policy.data;
-    if (!getSessionCookie(new Headers(await headers())))
+    if (!hasSessionCookie || !context || context.status !== 200) {
       return { ...disabled, ...flags };
-    const context = await getCommercialContext({ cache: "no-store" });
-    if (context.status !== 200) return { ...disabled, ...flags };
+    }
     const accountType = context.data.accountType;
     const audienceEnabled =
       accountType === "COACH"

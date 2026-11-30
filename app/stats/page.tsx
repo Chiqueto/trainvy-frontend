@@ -1,14 +1,15 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
 import dayjs from "dayjs";
 import { CircleCheck, CirclePercent, Hourglass } from "lucide-react";
-import { authClient } from "@/app/_lib/auth-client";
 import {
-  getCommercialContext,
+  getCachedCommercialContext,
+  getCachedSession,
+  getCachedUserTrainData,
+} from "@/app/_lib/server-context";
+import {
   getStats,
   getUserMetricsHistory,
-  getUserTrainData,
 } from "@/app/_lib/api/fetch-generated";
 import { BottomNav } from "@/app/_components/bottom-nav";
 import { Logo } from "@/app/_components/logo";
@@ -45,7 +46,7 @@ function Unavailable({ label }: { label: string }) {
 }
 async function MetricsSection() {
   const responses = await Promise.allSettled([
-    getUserTrainData({ cache: "no-store" }),
+    getCachedUserTrainData(),
     getUserMetricsHistory(),
   ]);
   const trainData =
@@ -56,9 +57,7 @@ async function MetricsSection() {
     trainData?.status === 404 ||
     (trainData?.status === 200 && !trainData.data)
   ) {
-    const commercial = await getCommercialContext({ cache: "no-store" }).catch(
-      () => null,
-    );
+    const commercial = await getCachedCommercialContext().catch(() => null);
     if (commercial?.status !== 200 || commercial.data.accountType !== "COACH")
       redirect("/onboarding");
   }
@@ -145,9 +144,7 @@ async function ConsistencySection() {
   );
 }
 async function Navigation() {
-  const commercial = await getCommercialContext({ cache: "no-store" }).catch(
-    () => null,
-  );
+  const commercial = await getCachedCommercialContext().catch(() => null);
   return (
     <BottomNav
       isCoach={
@@ -158,9 +155,7 @@ async function Navigation() {
   );
 }
 export default async function StatsPage() {
-  const session = await authClient.getSession({
-    fetchOptions: { headers: await headers() },
-  });
+  const session = await getCachedSession();
   if (!session.data?.user) redirect("/auth");
   return (
     <div className="min-h-svh bg-background pb-28">

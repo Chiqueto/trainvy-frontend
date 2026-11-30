@@ -1,13 +1,12 @@
 import { PlanLegalLabel } from "@/app/_components/plan-legal-label";
 import { ApproveAiPlan } from "@/app/_components/approve-ai-plan";
 import { redirect } from "next/navigation";
-import { authClient } from "@/app/_lib/auth-client";
-import { headers } from "next/headers";
 import {
-  getCommercialContext,
-  getWorkoutPlan,
-  getUserTrainData,
-} from "@/app/_lib/api/fetch-generated";
+  getCachedCommercialContext,
+  getCachedSession,
+  getCachedUserTrainData,
+} from "@/app/_lib/server-context";
+import { getWorkoutPlan } from "@/app/_lib/api/fetch-generated";
 import { WorkoutCover } from "@/app/_components/workout-cover";
 import Link from "next/link";
 import { ArrowLeft, Goal, Pencil } from "lucide-react";
@@ -35,20 +34,16 @@ export default async function WorkoutPlanPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const session = await authClient.getSession({
-    fetchOptions: {
-      headers: await headers(),
-    },
-  });
+  const [{ id }, session, workoutPlanData, trainData, commercialRes] =
+    await Promise.all([
+      params,
+      getCachedSession(),
+      params.then(({ id }) => getWorkoutPlan(id)),
+      getCachedUserTrainData(),
+      getCachedCommercialContext().catch(() => null),
+    ]);
 
   if (!session.data?.user) redirect("/auth");
-
-  const { id } = await params;
-  const [workoutPlanData, trainData, commercialRes] = await Promise.all([
-    getWorkoutPlan(id),
-    getUserTrainData({ cache: "no-store" }),
-    getCommercialContext({ cache: "no-store" }).catch(() => null),
-  ]);
 
   const isCoach =
     commercialRes?.status === 200 && commercialRes.data.accountType === "COACH";

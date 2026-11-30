@@ -9,11 +9,11 @@ import { Archive, ArrowUpRight } from "lucide-react";
 import { BottomNav } from "@/app/_components/bottom-nav";
 
 import {
-  getCommercialContext,
   listCoachAthletes,
   listCoachInvitations,
 } from "@/app/_lib/api/fetch-generated";
 import { requireAccountSetup } from "@/app/_lib/require-account-setup";
+import { getCachedCommercialContext } from "@/app/_lib/server-context";
 import { AthletesList } from "./_components/athletes-list";
 import { CoachFirstStepsCard } from "./_components/coach-first-steps-card";
 import { CoachPendingSubscriptionCard } from "./_components/coach-pending-subscription-card";
@@ -33,7 +33,7 @@ export default async function PersonalPage() {
     invitationsRes,
   ] = await Promise.all([
     requireAccountSetup(),
-    getCommercialContext({ cache: "no-store" }),
+    getCachedCommercialContext(),
     getProfessionalRegistration({ cache: "no-store" }),
     listCoachAthletes({ cache: "no-store" }).catch(() => null),
     listCoachInvitations({ cache: "no-store" }).catch(() => null),

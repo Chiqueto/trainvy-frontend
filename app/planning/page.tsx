@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -8,12 +7,13 @@ import {
   RotateCcw,
   Sparkles,
 } from "lucide-react";
-
-import { authClient } from "@/app/_lib/auth-client";
 import {
-  getCommercialContext,
+  getCachedCommercialContext,
+  getCachedSession,
+  getCachedUserTrainData,
+} from "@/app/_lib/server-context";
+import {
   getPlanningOverview,
-  getUserTrainData,
   listAthletePrescriptions,
 } from "@/app/_lib/api/fetch-generated";
 import { BottomNav } from "@/app/_components/bottom-nav";
@@ -37,18 +37,14 @@ export default async function PlanningPage() {
     prescriptionsResponse,
     commercialRes,
   ] = await Promise.all([
-    authClient.getSession({
-      fetchOptions: {
-        headers: await headers(),
-      },
-    }),
+    getCachedSession(),
     getPlanningOverview().catch((err) => {
       console.error("Failed to fetch planning overview:", err);
       return null;
     }),
-    getUserTrainData({ cache: "no-store" }),
+    getCachedUserTrainData(),
     listAthletePrescriptions().catch(() => null),
-    getCommercialContext({ cache: "no-store" }).catch(() => null),
+    getCachedCommercialContext().catch(() => null),
   ]);
 
   if (!session.data?.user) redirect("/auth");
@@ -135,7 +131,7 @@ export default async function PlanningPage() {
 
   const athletePrescriptions: AthletePrescriptionItem[] =
     prescriptionsResponse?.status === 200 &&
-    Array.isArray(prescriptionsResponse.data)
+      Array.isArray(prescriptionsResponse.data)
       ? (prescriptionsResponse.data as unknown as AthletePrescriptionItem[])
       : [];
 

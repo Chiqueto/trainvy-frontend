@@ -1,10 +1,8 @@
 import { redirect } from "next/navigation";
 import { BottomNav } from "@/app/_components/bottom-nav";
-import {
-  getCommercialContext,
-  listExercises,
-} from "@/app/_lib/api/fetch-generated";
+import { listExercises } from "@/app/_lib/api/fetch-generated";
 import { requireAccountSetup } from "@/app/_lib/require-account-setup";
+import { getCachedCommercialContext } from "@/app/_lib/server-context";
 import { PersonalHeader } from "../_components/personal-header";
 import { ExerciseLibrary } from "./_components/exercise-library";
 
@@ -22,7 +20,7 @@ export default async function PersonalCustomExercisesPage() {
     globalRes,
   ] = await Promise.all([
     requireAccountSetup(),
-    getCommercialContext({ cache: "no-store" }),
+    getCachedCommercialContext(),
     listExercises({ onlyCustom: "true" }, { cache: "no-store" }).catch(() => null),
     listExercises({ onlyGlobal: "true" }, { cache: "no-store" }).catch(() => null),
   ]);

@@ -6,9 +6,9 @@ import { BottomNav } from "@/app/_components/bottom-nav";
 import {
   getCoachAthleteDetails,
   getCoachPrescriptionDetails,
-  getCommercialContext,
 } from "@/app/_lib/api/fetch-generated";
 import { requireAccountSetup } from "@/app/_lib/require-account-setup";
+import { getCachedCommercialContext } from "@/app/_lib/server-context";
 import { CoachPrescriptionBuilder } from "../../../_components/coach-prescription-builder";
 
 interface EditPrescriptionPageProps {
@@ -21,9 +21,12 @@ interface EditPrescriptionPageProps {
 export default async function EditPrescriptionPage({
   params,
 }: EditPrescriptionPageProps) {
-  await requireAccountSetup();
+  const [, commercialRes, { athleteId, prescriptionId }] = await Promise.all([
+    requireAccountSetup(),
+    getCachedCommercialContext(),
+    params,
+  ]);
 
-  const commercialRes = await getCommercialContext({ cache: "no-store" });
   if (commercialRes.status !== 200 || !commercialRes.data) {
     redirect("/profile");
   }
@@ -39,8 +42,6 @@ export default async function EditPrescriptionPage({
   if (!hasAssignWorkouts) {
     redirect("/personal");
   }
-
-  const { athleteId, prescriptionId } = await params;
 
   let athleteData = null;
   let prescriptionData = null;

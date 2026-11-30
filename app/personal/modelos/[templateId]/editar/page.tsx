@@ -1,10 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import { BottomNav } from "@/app/_components/bottom-nav";
-import {
-  getCoachWorkoutPlanTemplate,
-  getCommercialContext,
-} from "@/app/_lib/api/fetch-generated";
+import { getCoachWorkoutPlanTemplate } from "@/app/_lib/api/fetch-generated";
 import { requireAccountSetup } from "@/app/_lib/require-account-setup";
+import { getCachedCommercialContext } from "@/app/_lib/server-context";
 import {
   CoachTemplateBuilder,
   type InitialTemplateData,
@@ -22,10 +20,12 @@ interface EditTemplatePageProps {
 }
 
 export default async function EditTemplatePage({ params }: EditTemplatePageProps) {
-  await requireAccountSetup();
-  const { templateId } = await params;
+  const [, commercialRes, { templateId }] = await Promise.all([
+    requireAccountSetup(),
+    getCachedCommercialContext(),
+    params,
+  ]);
 
-  const commercialRes = await getCommercialContext({ cache: "no-store" });
   if (commercialRes.status !== 200 || !commercialRes.data) {
     redirect("/profile");
   }

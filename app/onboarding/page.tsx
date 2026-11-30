@@ -1,30 +1,27 @@
 import { redirect } from "next/navigation";
 import { requireAccountSetup } from "@/app/_lib/require-account-setup";
-import { headers } from "next/headers";
-import { authClient } from "@/app/_lib/auth-client";
 import {
-  getCommercialContext,
-  getUserTrainData,
-} from "@/app/_lib/api/fetch-generated";
+  getCachedCommercialContext,
+  getCachedSession,
+  getCachedUserTrainData,
+} from "@/app/_lib/server-context";
 import { readReturnToCookie } from "@/app/_lib/auth-return-to";
 import { OnboardingForm } from "./_components/onboarding-form";
 
 export const dynamic = "force-dynamic";
 
 export default async function OnboardingPage() {
-  const session = await authClient.getSession({
-    fetchOptions: {
-      headers: await headers(),
-    },
-  });
+  const session = await getCachedSession();
 
   if (!session.data?.user) redirect("/auth");
-  await requireAccountSetup();
+
+  const [, commercialRes, returnTo] = await Promise.all([
+    requireAccountSetup(),
+    getCachedCommercialContext().catch(() => null),
+    readReturnToCookie(),
+  ]);
 
   // Personal Trainers (COACH) não fazem onboarding de aluno iniciante
-  const commercialRes = await getCommercialContext({ cache: "no-store" }).catch(
-    () => null,
-  );
   if (
     commercialRes?.status === 200 &&
     commercialRes.data.accountType === "COACH"
@@ -32,9 +29,7 @@ export default async function OnboardingPage() {
     redirect("/personal");
   }
 
-  const returnTo = await readReturnToCookie();
-
-  const trainData = await getUserTrainData({ cache: "no-store" });
+  const trainData = await getCachedUserTrainData();
 
   if (trainData.status === 200 && trainData.data) {
     if (returnTo) {

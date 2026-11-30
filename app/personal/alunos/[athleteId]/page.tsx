@@ -18,10 +18,10 @@ import { Button } from "@/components/ui/button";
 import { BottomNav } from "@/app/_components/bottom-nav";
 import {
   getCoachAthleteDetails,
-  getCommercialContext,
   listCoachAthletePrescriptions,
 } from "@/app/_lib/api/fetch-generated";
 import { requireAccountSetup } from "@/app/_lib/require-account-setup";
+import { getCachedCommercialContext } from "@/app/_lib/server-context";
 import { RevokeAthleteModal } from "./_components/revoke-athlete-modal";
 import {
   CoachPrescriptionsList,
@@ -44,9 +44,14 @@ export default async function AthleteDetailsPage({
   params,
   searchParams,
 }: AthleteDetailsPageProps) {
-  await requireAccountSetup();
+  const [, commercialRes, { athleteId }, resolvedSearchParams] =
+    await Promise.all([
+      requireAccountSetup(),
+      getCachedCommercialContext(),
+      params,
+      searchParams,
+    ]);
 
-  const commercialRes = await getCommercialContext({ cache: "no-store" });
   if (commercialRes.status !== 200 || !commercialRes.data) {
     redirect("/profile");
   }
@@ -65,8 +70,7 @@ export default async function AthleteDetailsPage({
     redirect("/personal");
   }
 
-  const { athleteId } = await params;
-  const { tab } = (await searchParams) ?? {};
+  const { tab } = resolvedSearchParams ?? {};
   const currentTab =
     tab === "prescriptions"
       ? "prescriptions"
@@ -74,21 +78,21 @@ export default async function AthleteDetailsPage({
         ? "evolution"
         : "overview";
 
-  // Busca detalhes do aluno — com tratamento explícito de erros (Requirement 11)
+  // Busca detalhes e prescrições do aluno em paralelo — com tratamento explícito de erros (Requirement 11)
+  const [athleteResult, prescriptionsResult] = await Promise.allSettled([
+    getCoachAthleteDetails(athleteId, { cache: "no-store" }),
+    listCoachAthletePrescriptions(athleteId, { cache: "no-store" }),
+  ]);
+
   let athleteData = null;
   let fetchErrorStatus: number | null = null;
-
-  try {
-    const athleteRes = await getCoachAthleteDetails(athleteId, {
-      cache: "no-store",
-    });
-
-    if (athleteRes.status === 200) {
-      athleteData = athleteRes.data;
+  if (athleteResult.status === "fulfilled") {
+    if (athleteResult.value.status === 200) {
+      athleteData = athleteResult.value.data;
     } else {
-      fetchErrorStatus = athleteRes.status;
+      fetchErrorStatus = athleteResult.value.status;
     }
-  } catch {
+  } else {
     fetchErrorStatus = 500;
   }
 
@@ -158,19 +162,25 @@ export default async function AthleteDetailsPage({
     );
   }
 
-  // Busca prescrições deste aluno
+  // Prescrições já buscadas em paralelo com os detalhes do aluno
   let prescriptions: PrescriptionListItem[] = [];
   let prescriptionsFailed = false;
-  try {
-    const prescRes = await listCoachAthletePrescriptions(athleteId, {
-      cache: "no-store",
-    });
-    if (prescRes.status === 200 && Array.isArray(prescRes.data)) {
-      prescriptions = prescRes.data as unknown as PrescriptionListItem[];
-    } else prescriptionsFailed = true;
-  } catch (err) {
+  if (prescriptionsResult.status === "fulfilled") {
+    if (
+      prescriptionsResult.value.status === 200 &&
+      Array.isArray(prescriptionsResult.value.data)
+    ) {
+      prescriptions = prescriptionsResult.value
+        .data as unknown as PrescriptionListItem[];
+    } else {
+      prescriptionsFailed = true;
+    }
+  } else {
     prescriptionsFailed = true;
-    console.error("Failed to load athlete prescriptions:", err);
+    console.error(
+      "Failed to load athlete prescriptions:",
+      prescriptionsResult.reason,
+    );
   }
 
   const formattedDate = new Date(athleteData.acceptedAt).toLocaleDateString(
@@ -203,32 +213,29 @@ export default async function AthleteDetailsPage({
         <div className="grid grid-cols-3 p-1 rounded-2xl bg-muted/60 border border-border/60">
           <Link
             href={`/personal/alunos/${athleteId}?tab=overview`}
-            className={`h-9 rounded-xl font-heading text-xs font-semibold flex items-center justify-center transition-all ${
-              currentTab === "overview"
-                ? "bg-card text-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
+            className={`h-9 rounded-xl font-heading text-xs font-semibold flex items-center justify-center transition-all ${currentTab === "overview"
+              ? "bg-card text-foreground shadow-xs"
+              : "text-muted-foreground hover:text-foreground"
+              }`}
           >
             Visão Geral
           </Link>
           <Link
             href={`/personal/alunos/${athleteId}?tab=evolution`}
-            className={`h-9 rounded-xl font-heading text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
-              currentTab === "evolution"
-                ? "bg-card text-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
+            className={`h-9 rounded-xl font-heading text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${currentTab === "evolution"
+              ? "bg-card text-foreground shadow-xs"
+              : "text-muted-foreground hover:text-foreground"
+              }`}
           >
             <LineChart className="size-3.5" />
             <span>Evolução</span>
           </Link>
           <Link
             href={`/personal/alunos/${athleteId}?tab=prescriptions`}
-            className={`h-9 rounded-xl font-heading text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
-              currentTab === "prescriptions"
-                ? "bg-card text-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
+            className={`h-9 rounded-xl font-heading text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${currentTab === "prescriptions"
+              ? "bg-card text-foreground shadow-xs"
+              : "text-muted-foreground hover:text-foreground"
+              }`}
           >
             <Dumbbell className="size-3.5" />
             <span>Prescrições</span>

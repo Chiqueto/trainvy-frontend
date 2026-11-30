@@ -3,11 +3,9 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
 import { BottomNav } from "@/app/_components/bottom-nav";
-import {
-  getCoachAthleteDetails,
-  getCommercialContext,
-} from "@/app/_lib/api/fetch-generated";
+import { getCoachAthleteDetails } from "@/app/_lib/api/fetch-generated";
 import { requireAccountSetup } from "@/app/_lib/require-account-setup";
+import { getCachedCommercialContext } from "@/app/_lib/server-context";
 import { CoachPrescriptionBuilder } from "../_components/coach-prescription-builder";
 
 interface PrescribeWorkoutPageProps {
@@ -19,9 +17,12 @@ interface PrescribeWorkoutPageProps {
 export default async function PrescribeWorkoutPage({
   params,
 }: PrescribeWorkoutPageProps) {
-  await requireAccountSetup();
+  const [, commercialRes, { athleteId }] = await Promise.all([
+    requireAccountSetup(),
+    getCachedCommercialContext(),
+    params,
+  ]);
 
-  const commercialRes = await getCommercialContext({ cache: "no-store" });
   if (commercialRes.status !== 200 || !commercialRes.data) {
     redirect("/profile");
   }
@@ -37,8 +38,6 @@ export default async function PrescribeWorkoutPage({
   if (!hasAssignWorkouts) {
     redirect("/personal");
   }
-
-  const { athleteId } = await params;
 
   let athleteData = null;
   try {

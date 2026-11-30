@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { BottomNav } from "@/app/_components/bottom-nav";
-import { getCommercialContext } from "@/app/_lib/api/fetch-generated";
 import { requireAccountSetup } from "@/app/_lib/require-account-setup";
+import { getCachedCommercialContext } from "@/app/_lib/server-context";
 import { CoachTemplateBuilder } from "../_components/coach-template-builder";
 
 export const metadata = {
@@ -10,9 +10,10 @@ export const metadata = {
 };
 
 export default async function NewTemplatePage() {
-  await requireAccountSetup();
-
-  const commercialRes = await getCommercialContext({ cache: "no-store" });
+  const [, commercialRes] = await Promise.all([
+    requireAccountSetup(),
+    getCachedCommercialContext(),
+  ]);
   if (commercialRes.status !== 200 || !commercialRes.data) {
     redirect("/profile");
   }
