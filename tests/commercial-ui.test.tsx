@@ -25,6 +25,7 @@ vi.mock("@/app/_lib/auth-client", () => ({
 vi.mock("@/app/auth/_actions", () => ({
   beginSignup: vi.fn(),
   loadCoachPlans: vi.fn(),
+  loadSignupLegalDocuments: vi.fn(),
   loadCoachDeclarationTerm: vi.fn().mockResolvedValue({
     success: true,
     term: {
@@ -41,6 +42,7 @@ import {
   finishSignup,
   loadCoachDeclarationTerm,
   loadCoachPlans,
+  loadSignupLegalDocuments,
   setAuthReturnToAction,
 } from "@/app/auth/_actions";
 import { SignupForm } from "@/app/auth/_components/signup-form";
@@ -67,6 +69,34 @@ const plans = [
     entitlements: [{ entitlement: "MANAGE_ATHLETES" as const, limitValue: null }],
   },
 ];
+const coreDocuments = [
+  {
+    slug: "termos-de-uso",
+    title: "Termos e Condições Gerais de Uso do Trainvy",
+    category: "TERMS_OF_USE",
+    version: "1.0.0",
+    contentHash: "hash-terms",
+    contentMd: "Termos de teste",
+  },
+  {
+    slug: "politica-de-privacidade",
+    title: "Política de Privacidade e Proteção de Dados do Trainvy",
+    category: "PRIVACY_POLICY",
+    version: "1.0.0",
+    contentHash: "hash-privacy",
+    contentMd: "Privacidade de teste",
+  },
+];
+
+async function acceptCoreTerms() {
+  await screen.findByText("Termos e Condições Gerais de Uso do Trainvy");
+  fireEvent.click(
+    screen.getByRole("checkbox", {
+      name: /Termos de Uso e a Política de Privacidade/i,
+    }),
+  );
+}
+
 async function fillCoachCredentials() {
   await screen.findByText("Declaração de Habilitação e Responsabilidade Técnica");
   fireEvent.change(screen.getByPlaceholderText("Seu nome completo"), {
@@ -81,7 +111,10 @@ async function fillCoachCredentials() {
   fireEvent.change(screen.getByRole("combobox"), {
     target: { value: "SP" },
   });
-  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(
+    screen.getByRole("checkbox", { name: /registro ativo no CREF/i }),
+  );
+  await acceptCoreTerms();
 }
 
 beforeEach(() => {
@@ -89,6 +122,15 @@ beforeEach(() => {
   mocks.social.mockResolvedValue({});
   vi.mocked(beginSignup).mockResolvedValue({ success: true });
   vi.mocked(loadCoachPlans).mockResolvedValue({ success: true, plans });
+  vi.mocked(loadSignupLegalDocuments).mockResolvedValue({
+    success: true,
+    coreDocuments,
+    coachDeclarationTerm: {
+      version: "1.0",
+      contentHash: "hash123",
+      contentMd: "Termo de teste",
+    },
+  });
   vi.mocked(loadCoachDeclarationTerm).mockResolvedValue({
     success: true,
     term: {
@@ -102,7 +144,7 @@ afterEach(cleanup);
 
 describe("Account signup UI", () => {
   it("keeps signin disabled while Google is connecting", () => {
-    mocks.social.mockReturnValue(new Promise(() => {}));
+    mocks.social.mockReturnValue(new Promise(() => { }));
     render(<SignInWithGoogle />);
     fireEvent.click(screen.getByRole("button"));
     expect(screen.getByRole("button").hasAttribute("disabled")).toBe(true);
@@ -113,7 +155,7 @@ describe("Account signup UI", () => {
     mocks.social.mockResolvedValue({
       error: { message: "INTERNAL_PROVIDER_TRACE", status: 500 },
     });
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => { });
     render(<SignInWithGoogle returnTo="/convite/qa_token_123456" />);
     fireEvent.click(screen.getByRole("button"));
     const alert = await screen.findByRole("alert");
@@ -217,6 +259,18 @@ describe("Account signup UI", () => {
     expect(screen.getByText("Grátis")).toBeTruthy();
     expect(screen.getByText("Plano")).toBeTruthy();
     expect(loadCoachPlans).not.toHaveBeenCalled();
+    await screen.findByText("Termos e Condições Gerais de Uso do Trainvy");
+    expect(
+      screen
+        .getByRole("button", { name: "Continuar com Google" })
+        .hasAttribute("disabled"),
+    ).toBe(true);
+    await acceptCoreTerms();
+    expect(
+      screen
+        .getByRole("button", { name: "Continuar com Google" })
+        .hasAttribute("disabled"),
+    ).toBe(false);
     fireEvent.click(
       screen.getByRole("button", { name: "Continuar com Google" }),
     );
@@ -228,6 +282,11 @@ describe("Account signup UI", () => {
     expect(beginSignup).toHaveBeenCalledWith({
       accountType: "ATHLETE",
       planCode: "ATHLETE_FREE",
+      legalAcceptances: coreDocuments.map((d) => ({
+        slug: d.slug,
+        version: d.version,
+        contentHash: d.contentHash,
+      })),
     });
   });
   it("coach prices come from backend and selected plan advances to CREF step before submit", async () => {
@@ -281,7 +340,7 @@ describe("Account signup UI", () => {
     expect(await screen.findByText(/49,90/)).toBeTruthy();
   });
   it("shows loading plans and blocks advance while fetching", async () => {
-    vi.mocked(loadCoachPlans).mockReturnValue(new Promise(() => {}));
+    vi.mocked(loadCoachPlans).mockReturnValue(new Promise(() => { }));
     render(<SignupForm />);
     fireEvent.click(screen.getByRole("button", { name: /Sou Personal/ }));
     expect(screen.getByRole("status").textContent).toContain("Carregando");
@@ -295,6 +354,7 @@ describe("Account signup UI", () => {
     vi.mocked(beginSignup).mockResolvedValue({ success: false });
     render(<SignupForm />);
     fireEvent.click(screen.getByRole("button", { name: /Quero treinar/ }));
+    await acceptCoreTerms();
     fireEvent.click(
       screen.getByRole("button", { name: "Continuar com Google" }),
     );
@@ -304,6 +364,7 @@ describe("Account signup UI", () => {
   it("authenticated incomplete user completes without repeating OAuth", async () => {
     render(<SignupForm authenticated />);
     fireEvent.click(screen.getByRole("button", { name: /Quero treinar/ }));
+    await acceptCoreTerms();
     fireEvent.click(screen.getByRole("button", { name: "Concluir cadastro" }));
     await waitFor(() =>
       expect(mocks.push).toHaveBeenCalledWith("/auth/complete"),
@@ -320,6 +381,39 @@ describe("Account signup UI", () => {
     await waitFor(() =>
       expect(mocks.replace).toHaveBeenCalledWith("/onboarding"),
     );
+  });
+  it("coach step requires both CREF declaration and Terms/Privacy acceptance", async () => {
+    render(<SignupForm initialAccountType="COACH" />);
+    await screen.findByText("Personal");
+    fireEvent.click(screen.getByRole("button", { name: /Personal.*49,90/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    await screen.findByText("Declaração de Habilitação e Responsabilidade Técnica");
+    fireEvent.change(screen.getByPlaceholderText("Seu nome completo"), {
+      target: { value: "Personal Trainer QA" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("000.000.000-00"), {
+      target: { value: "52998224725" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("123456-G"), {
+      target: { value: "123456-G" },
+    });
+    fireEvent.change(screen.getByRole("combobox"), {
+      target: { value: "SP" },
+    });
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: /registro ativo no CREF/i }),
+    );
+    expect(
+      screen
+        .getByRole("button", { name: "Continuar com Google" })
+        .hasAttribute("disabled"),
+    ).toBe(true);
+    await acceptCoreTerms();
+    expect(
+      screen
+        .getByRole("button", { name: "Continuar com Google" })
+        .hasAttribute("disabled"),
+    ).toBe(false);
   });
   it("expired intent gives a restart link", async () => {
     vi.mocked(finishSignup).mockResolvedValue({

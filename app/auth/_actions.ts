@@ -10,7 +10,10 @@ import {
   listPublicPlans,
 } from "@/app/_lib/api/fetch-generated";
 import type { CreateSignupIntentBody } from "@/app/_lib/api/fetch-generated";
-import { declareProfessionalCredentialsAction } from "@/app/_actions/legal";
+import {
+  acceptLegalDocumentAction,
+  declareProfessionalCredentialsAction,
+} from "@/app/_actions/legal";
 import { validCpf } from "@/app/_lib/professional-input-masks";
 import {
   clearReturnToCookie,
@@ -21,6 +24,7 @@ import {
 
 const intentCookie = "trainvy-signup-intent";
 const coachDeclarationCookie = "trainvy-coach-declaration";
+const legalAcceptancesCookie = "trainvy-legal-acceptances";
 
 export interface CoachDeclarationInput {
   fullName: string;
@@ -30,6 +34,21 @@ export interface CoachDeclarationInput {
   category: string;
   termVersion: string;
   termContentHash: string;
+}
+
+export interface LegalAcceptanceInput {
+  slug: string;
+  version: string;
+  contentHash: string;
+}
+
+export interface SignupLegalDocument {
+  slug: string;
+  title: string;
+  category: string;
+  version: string;
+  contentHash: string;
+  contentMd: string;
 }
 
 export async function setAuthReturnToAction(rawReturnTo?: string | null) {
@@ -51,6 +70,43 @@ export async function loadCoachPlans() {
     );
     if (result.status !== 200) return { success: false as const };
     return { success: true as const, plans: result.data };
+  } catch {
+    return { success: false as const };
+  }
+}
+
+export async function loadSignupLegalDocuments() {
+  try {
+    const res = await listLegalDocuments({ cache: "no-store" });
+    if (res.status !== 200) return { success: false as const };
+    const coreDocuments: SignupLegalDocument[] = res.data
+      .filter(
+        (d) =>
+          d.requiresClickwrap &&
+          (d.category === "TERMS_OF_USE" || d.category === "PRIVACY_POLICY"),
+      )
+      .map((d) => ({
+        slug: d.slug,
+        title: d.title,
+        category: d.category,
+        version: d.version,
+        contentHash: d.contentHash,
+        contentMd: d.contentMd,
+      }));
+    const crefTerm = res.data.find(
+      (d) => d.slug === "declaracao-responsabilidade-cref",
+    );
+    return {
+      success: true as const,
+      coreDocuments,
+      coachDeclarationTerm: crefTerm
+        ? {
+            version: crefTerm.version,
+            contentHash: crefTerm.contentHash,
+            contentMd: crefTerm.contentMd,
+          }
+        : null,
+    };
   } catch {
     return { success: false as const };
   }
@@ -81,9 +137,33 @@ export async function beginSignup(
   input: CreateSignupIntentBody & {
     returnTo?: string | null;
     coachDeclaration?: CoachDeclarationInput | null;
+    legalAcceptances?: LegalAcceptanceInput[] | null;
   },
 ) {
   try {
+    if (input.legalAcceptances !== undefined && input.legalAcceptances !== null) {
+      const valid =
+        Array.isArray(input.legalAcceptances) &&
+        input.legalAcceptances.length > 0 &&
+        input.legalAcceptances.every(
+          (item) =>
+            item &&
+            typeof item.slug === "string" &&
+            item.slug.trim().length > 0 &&
+            typeof item.version === "string" &&
+            item.version.trim().length > 0 &&
+            typeof item.contentHash === "string" &&
+            item.contentHash.trim().length > 0,
+        );
+      if (!valid) {
+        return {
+          success: false as const,
+          error:
+            "Aceite os Termos de Uso e a Política de Privacidade para continuar.",
+        };
+      }
+    }
+
     if (input.accountType === "COACH" && input.coachDeclaration) {
       const { fullName, cpf, cref, region, category, termVersion, termContentHash } =
         input.coachDeclaration;
@@ -121,6 +201,20 @@ export async function beginSignup(
       path: "/",
       expires: new Date(result.data.expiresAt),
     });
+
+    if (input.legalAcceptances && input.legalAcceptances.length > 0) {
+      jar.set(
+        legalAcceptancesCookie,
+        JSON.stringify(input.legalAcceptances),
+        {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === "production",
+          sameSite: "lax",
+          path: "/",
+          expires: new Date(result.data.expiresAt),
+        },
+      );
+    }
 
     if (input.accountType === "COACH" && input.coachDeclaration) {
       jar.set(
@@ -164,6 +258,7 @@ export async function finishSignup(explicitReturnTo?: string | null) {
     if (context.data.accountSetupCompletedAt) {
       jar.delete(intentCookie);
       jar.delete(coachDeclarationCookie);
+      jar.delete(legalAcceptancesCookie);
       if (sanitizedReturnTo) {
         jar.delete(RETURN_TO_COOKIE_NAME);
         return { success: true as const, destination: sanitizedReturnTo };
@@ -181,6 +276,7 @@ export async function finishSignup(explicitReturnTo?: string | null) {
       if (result.data.code === "ACCOUNT_ALREADY_INITIALIZED") {
         jar.delete(intentCookie);
         jar.delete(coachDeclarationCookie);
+        jar.delete(legalAcceptancesCookie);
         if (sanitizedReturnTo) {
           jar.delete(RETURN_TO_COOKIE_NAME);
           return { success: true as const, destination: sanitizedReturnTo };
@@ -196,6 +292,42 @@ export async function finishSignup(explicitReturnTo?: string | null) {
       };
     }
     jar.delete(intentCookie);
+
+    const pendingLegalStr = jar.get(legalAcceptancesCookie)?.value;
+    if (pendingLegalStr && pendingLegalStr.trim().startsWith("[")) {
+      try {
+        const parsed = JSON.parse(pendingLegalStr);
+        if (Array.isArray(parsed)) {
+          await Promise.all(
+            parsed
+              .filter(
+                (item): item is LegalAcceptanceInput =>
+                  Boolean(
+                    item &&
+                      typeof item === "object" &&
+                      typeof item.slug === "string" &&
+                      typeof item.version === "string" &&
+                      typeof item.contentHash === "string",
+                  ),
+              )
+              .map((item) =>
+                acceptLegalDocumentAction(item.slug, {
+                  accepted: true,
+                  version: item.version,
+                  contentHash: item.contentHash,
+                }),
+              ),
+          );
+        }
+      } catch {
+        // safely ignore corrupted cookies; pending terms remain enforced by LegalConsent
+      } finally {
+        jar.delete(legalAcceptancesCookie);
+      }
+    } else if (pendingLegalStr) {
+      jar.delete(legalAcceptancesCookie);
+    }
+
     if (result.data.accountType === "ATHLETE") {
       return {
         success: true as const,
@@ -213,7 +345,9 @@ export async function finishSignup(explicitReturnTo?: string | null) {
             fullName: String(decl.fullName).trim(),
             cpf: String(decl.cpf).replace(/\D/g, ""),
             cref: String(decl.cref).trim().toUpperCase(),
-            region: decl.region as any,
+            region: decl.region as Parameters<
+              typeof declareProfessionalCredentialsAction
+            >[0]["region"],
             category: String(decl.category).trim(),
             acceptance: {
               accepted: true,

@@ -22,6 +22,8 @@ import {
   beginSignup,
   loadCoachDeclarationTerm,
   loadCoachPlans,
+  loadSignupLegalDocuments,
+  type SignupLegalDocument,
 } from "../_actions";
 import styles from "./auth.module.css";
 import { useAiAvailability } from "@/app/_components/ai-availability-provider";
@@ -108,6 +110,13 @@ export function SignupForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  // Core Terms of Use & Privacy Policy for both ATHLETE and COACH
+  const [coreDocuments, setCoreDocuments] = useState<SignupLegalDocument[]>([]);
+  const [coreTermsAccepted, setCoreTermsAccepted] = useState(false);
+  const [loadingLegalDocs, setLoadingLegalDocs] = useState(true);
+  const [legalDocsError, setLegalDocsError] = useState(false);
+  const [legalRetry, setLegalRetry] = useState(0);
+
   // Professional declaration fields for COACH
   const [fullName, setFullName] = useState("");
   const [cpf, setCpf] = useState("");
@@ -120,6 +129,37 @@ export function SignupForm({
     contentHash: string;
     contentMd: string;
   } | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    const loader =
+      typeof loadSignupLegalDocuments === "function"
+        ? loadSignupLegalDocuments()
+        : Promise.resolve(null);
+    loader
+      .then((res) => {
+        if (!current) return;
+        if (res?.success && res.coreDocuments.length > 0) {
+          setCoreDocuments(res.coreDocuments);
+          setLegalDocsError(false);
+          if (res.coachDeclarationTerm) {
+            setTerm(res.coachDeclarationTerm);
+          }
+        } else {
+          setLegalDocsError(true);
+        }
+        setLoadingLegalDocs(false);
+      })
+      .catch(() => {
+        if (!current) return;
+        setLegalDocsError(true);
+        setLoadingLegalDocs(false);
+      });
+
+    return () => {
+      current = false;
+    };
+  }, [legalRetry]);
 
   useEffect(() => {
     if (type !== "COACH") return;
@@ -144,14 +184,16 @@ export function SignupForm({
         }
       });
 
-    loadCoachDeclarationTerm()
-      ?.then?.((res) => {
-        if (!current) return;
-        if (res?.success && res.term) {
-          setTerm(res.term);
-        }
-      })
-      ?.catch?.(() => {});
+    if (typeof loadCoachDeclarationTerm === "function") {
+      loadCoachDeclarationTerm()
+        ?.then?.((res) => {
+          if (!current) return;
+          if (res?.success && res.term) {
+            setTerm((prev) => prev ?? res.term);
+          }
+        })
+        ?.catch?.(() => {});
+    }
 
     return () => {
       current = false;
@@ -187,11 +229,17 @@ export function SignupForm({
     navigateToStep(2, "forward");
   }
 
+  const isCoreTermsValid =
+    !loadingLegalDocs &&
+    !legalDocsError &&
+    coreDocuments.length > 0 &&
+    coreTermsAccepted;
   const isCpfValid = cpf.replace(/\D/g, "").length === 11 && validCpf(cpf);
   const isCrefValid = /^\d{6}-[GP]$/.test(cref.trim());
   const isCoachFormValid =
     type !== "COACH" ||
-    (fullName.trim().length >= 5 &&
+    (isCoreTermsValid &&
+      fullName.trim().length >= 5 &&
       isCpfValid &&
       isCrefValid &&
       region !== "" &&
@@ -204,9 +252,17 @@ export function SignupForm({
     setBusy(true);
     setError("");
     try {
+      if (!isCoreTermsValid) {
+        setError(
+          "Aceite os Termos de Uso e a Política de Privacidade para continuar.",
+        );
+        setBusy(false);
+        return;
+      }
+
       if (type === "COACH" && !isCoachFormValid) {
         setError(
-          "Preencha todos os dados profissionais obrigatórios (CREF) e aceite o termo de responsabilidade.",
+          "Preencha todos os dados profissionais obrigatórios (CREF) e aceite os termos obrigatórios.",
         );
         setBusy(false);
         return;
@@ -215,6 +271,11 @@ export function SignupForm({
       const payload: Parameters<typeof beginSignup>[0] = {
         accountType: type,
         planCode: type === "ATHLETE" ? "ATHLETE_FREE" : planCode,
+        legalAcceptances: coreDocuments.map((d) => ({
+          slug: d.slug,
+          version: d.version,
+          contentHash: d.contentHash,
+        })),
       };
       if (returnTo) payload.returnTo = returnTo;
       if (type === "COACH" && term) {
@@ -273,6 +334,76 @@ export function SignupForm({
       setError("Não foi possível iniciar seu cadastro. Tente novamente.");
       setBusy(false);
     }
+  }
+
+  function renderCoreLegalConsent() {
+    if (loadingLegalDocs) {
+      return (
+        <div
+          role="status"
+          className="mt-4 rounded-xl border border-border/60 bg-background/40 p-3 text-xs text-muted-foreground animate-pulse"
+        >
+          Carregando Termos de Uso e Política de Privacidade...
+        </div>
+      );
+    }
+
+    if (legalDocsError || coreDocuments.length === 0) {
+      return (
+        <div role="alert" className={`${styles.errorBlock} mt-4`}>
+          <div className={styles.alert}>
+            <AlertCircle size={15} />
+            <span>
+              Não foi possível carregar os Termos de Uso e a Política de
+              Privacidade. Tente novamente para continuar.
+            </span>
+          </div>
+          <button
+            type="button"
+            className={styles.retryButton}
+            onClick={() => {
+              setLoadingLegalDocs(true);
+              setLegalDocsError(false);
+              setLegalRetry((n) => n + 1);
+            }}
+          >
+            <RotateCcw size={13} className="mr-2 inline" />
+            Tentar novamente
+          </button>
+        </div>
+      );
+    }
+
+    return (
+      <div className="mt-4 rounded-xl border border-border/80 bg-card/60 p-3.5 space-y-2.5">
+        <div className="flex flex-col gap-1.5">
+          {coreDocuments.map((doc) => (
+            <LegalDocumentReader key={doc.slug} document={doc} />
+          ))}
+        </div>
+        <label className="flex items-start gap-2.5 text-xs text-muted-foreground leading-relaxed cursor-pointer select-none">
+          <input
+            type="checkbox"
+            required
+            disabled={busy}
+            checked={coreTermsAccepted}
+            onChange={(e) => setCoreTermsAccepted(e.target.checked)}
+            className="mt-0.5 size-4 rounded border-border text-primary focus:ring-primary shrink-0"
+          />
+          <span>
+            Li e estou de acordo com os{" "}
+            <strong className="text-foreground font-medium">
+              Termos de Uso
+            </strong>{" "}
+            e a{" "}
+            <strong className="text-foreground font-medium">
+              Política de Privacidade
+            </strong>{" "}
+            do Trainvy.
+          </span>
+        </label>
+      </div>
+    );
   }
 
   const visibleSteps: Array<{ id: SignupStep; label: string }> = [
@@ -464,8 +595,10 @@ export function SignupForm({
                   </ul>
                 </div>
 
+                {renderCoreLegalConsent()}
+
                 {error && (
-                  <div role="alert" className={styles.alert}>
+                  <div role="alert" className={`${styles.alert} mt-4`}>
                     <AlertCircle size={16} />
                     <span>{error}</span>
                   </div>
@@ -475,7 +608,7 @@ export function SignupForm({
                   type="button"
                   className={`${styles.googleButton} mt-5`}
                   aria-busy={busy}
-                  disabled={busy}
+                  disabled={busy || !isCoreTermsValid}
                   onClick={submit}
                 >
                   {busy ? (
@@ -499,6 +632,13 @@ export function SignupForm({
                     <ArrowUpRight size={17} className={styles.buttonArrow} />
                   )}
                 </button>
+
+                {!loadingLegalDocs && !legalDocsError && !coreTermsAccepted && (
+                  <p className="text-center text-xs text-amber-500/90 mt-3">
+                    Aceite os Termos de Uso e a Política de Privacidade para
+                    continuar.
+                  </p>
+                )}
               </>
             ) : (
               <>
@@ -774,6 +914,8 @@ export function SignupForm({
               </div>
             </div>
 
+            {renderCoreLegalConsent()}
+
             {error && (
               <div role="alert" className={`${styles.alert} mt-4`}>
                 <AlertCircle size={16} />
@@ -807,8 +949,8 @@ export function SignupForm({
 
             {!isCoachFormValid && (
               <p className="text-center text-xs text-amber-500/90 mt-3">
-                Preencha seus dados profissionais (CREF) e aceite o termo para
-                continuar.
+                Preencha seus dados profissionais (CREF) e aceite os termos
+                obrigatórios para continuar.
               </p>
             )}
           </section>
@@ -816,8 +958,7 @@ export function SignupForm({
       </div>
 
       <p className={styles.terms}>
-        Ao continuar, você concorda com nossos{" "}
-        <Link href="/termos">Termos de Uso</Link> e{" "}
+        Consulte nossos <Link href="/termos">Termos de Uso</Link> e{" "}
         <Link href="/privacidade">Política de Privacidade</Link>.
       </p>
     </main>
