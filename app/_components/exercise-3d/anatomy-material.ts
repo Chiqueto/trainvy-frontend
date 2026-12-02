@@ -180,6 +180,7 @@ export function createTissueMaterial() {
       "preacher-curl": 32,
       "kneeling-push-up": 32,
       "elevated-push-up": 32,
+      "feet-elevated-push-up": 32,
       "military-press": 32,
       "dumbbell-shoulder-press": 32,
       "lateral-raise": 32,

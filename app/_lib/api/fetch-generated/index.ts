@@ -12538,6 +12538,7 @@ export type ListCoachAthleteProgressExercises200ItemDemonstration = {
     | "decline-smith-press"
     | "kneeling-push-up"
     | "elevated-push-up"
+    | "feet-elevated-push-up"
     | "preacher-curl"
     | "high-supinated-bent-row"
     | "yates-row"
@@ -17344,6 +17345,7 @@ export const SaveExerciseDemonstrationBodyAnimationKey = {
   "decline-smith-press": "decline-smith-press",
   "kneeling-push-up": "kneeling-push-up",
   "elevated-push-up": "elevated-push-up",
+  "feet-elevated-push-up": "feet-elevated-push-up",
   "preacher-curl": "preacher-curl",
   "high-supinated-bent-row": "high-supinated-bent-row",
   "yates-row": "yates-row",
@@ -17420,6 +17422,7 @@ export const SaveExerciseDemonstration200AnimationKey = {
   "decline-smith-press": "decline-smith-press",
   "kneeling-push-up": "kneeling-push-up",
   "elevated-push-up": "elevated-push-up",
+  "feet-elevated-push-up": "feet-elevated-push-up",
   "preacher-curl": "preacher-curl",
   "high-supinated-bent-row": "high-supinated-bent-row",
   "yates-row": "yates-row",
@@ -17587,6 +17590,7 @@ export type ListExercises200ItemDemonstration = {
     | "decline-smith-press"
     | "kneeling-push-up"
     | "elevated-push-up"
+    | "feet-elevated-push-up"
     | "preacher-curl"
     | "high-supinated-bent-row"
     | "yates-row"
@@ -17764,6 +17768,7 @@ export const CreateExerciseBodyDemonstrationAnimationKey = {
   "decline-smith-press": "decline-smith-press",
   "kneeling-push-up": "kneeling-push-up",
   "elevated-push-up": "elevated-push-up",
+  "feet-elevated-push-up": "feet-elevated-push-up",
   "preacher-curl": "preacher-curl",
   "high-supinated-bent-row": "high-supinated-bent-row",
   "yates-row": "yates-row",
@@ -17929,6 +17934,7 @@ export type CreateExercise201Demonstration = {
     | "decline-smith-press"
     | "kneeling-push-up"
     | "elevated-push-up"
+    | "feet-elevated-push-up"
     | "preacher-curl"
     | "high-supinated-bent-row"
     | "yates-row"
@@ -18154,6 +18160,7 @@ export type UpdateExerciseMuscles200Demonstration = {
     | "decline-smith-press"
     | "kneeling-push-up"
     | "elevated-push-up"
+    | "feet-elevated-push-up"
     | "preacher-curl"
     | "high-supinated-bent-row"
     | "yates-row"
@@ -18295,6 +18302,7 @@ export type GetExerciseMedia200Demonstration = {
     | "decline-smith-press"
     | "kneeling-push-up"
     | "elevated-push-up"
+    | "feet-elevated-push-up"
     | "preacher-curl"
     | "high-supinated-bent-row"
     | "yates-row"
@@ -18462,6 +18470,7 @@ export const UpdateCustomExerciseBodyDemonstrationAnimationKey = {
   "decline-smith-press": "decline-smith-press",
   "kneeling-push-up": "kneeling-push-up",
   "elevated-push-up": "elevated-push-up",
+  "feet-elevated-push-up": "feet-elevated-push-up",
   "preacher-curl": "preacher-curl",
   "high-supinated-bent-row": "high-supinated-bent-row",
   "yates-row": "yates-row",
@@ -18627,6 +18636,7 @@ export type UpdateCustomExercise200Demonstration = {
     | "decline-smith-press"
     | "kneeling-push-up"
     | "elevated-push-up"
+    | "feet-elevated-push-up"
     | "preacher-curl"
     | "high-supinated-bent-row"
     | "yates-row"
