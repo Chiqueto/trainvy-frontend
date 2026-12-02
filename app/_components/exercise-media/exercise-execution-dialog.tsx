@@ -36,6 +36,7 @@ import { PRONE_LEG_CURL_INSTRUCTIONS } from "../exercise-3d/prone-leg-curl-instr
 import { KNEELING_PUSH_UP_INSTRUCTIONS } from "../exercise-3d/kneeling-push-up-instructions";
 import { ELEVATED_PUSH_UP_INSTRUCTIONS } from "../exercise-3d/elevated-push-up-instructions";
 import { FEET_ELEVATED_PUSH_UP_INSTRUCTIONS } from "../exercise-3d/feet-elevated-push-up-instructions";
+import { DUMBBELL_PULLOVER_INSTRUCTIONS } from "../exercise-3d/dumbbell-pullover-instructions";
 import { ONE_ARM_ROW_INSTRUCTIONS } from "../exercise-3d/one-arm-row-instructions";
 import { BENT_ROW_INSTRUCTIONS } from "../exercise-3d/bent-row-instructions";
 import { MACHINE_ROW_INSTRUCTIONS } from "../exercise-3d/machine-row-instructions";
@@ -89,6 +90,7 @@ const FALLBACK_3D_INSTRUCTIONS: Record<
   "kneeling-push-up": KNEELING_PUSH_UP_INSTRUCTIONS,
   "elevated-push-up": ELEVATED_PUSH_UP_INSTRUCTIONS,
   "feet-elevated-push-up": FEET_ELEVATED_PUSH_UP_INSTRUCTIONS,
+  "dumbbell-pullover": DUMBBELL_PULLOVER_INSTRUCTIONS,
   "straight-bar-pushdown": EXERCISE_ANIMATIONS["straight-bar-pushdown"].instructions,
   "decline-dumbbell-press": EXERCISE_ANIMATIONS["decline-dumbbell-press"].instructions,
   "incline-smith-press": EXERCISE_ANIMATIONS["incline-smith-press"].instructions,

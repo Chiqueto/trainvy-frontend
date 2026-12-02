@@ -11,6 +11,8 @@ import { createElevatedPushUpMuscleMask } from "./elevated-push-up-muscles";
 import { ElevatedPushUpBench } from "./elevated-push-up-bench";
 import { createFeetElevatedPushUpMuscleMask } from "./feet-elevated-push-up-muscles";
 import { FeetElevatedPushUpBench } from "./feet-elevated-push-up-bench";
+import { createDumbbellPulloverMuscleMask } from "./dumbbell-pullover-muscles";
+import { getDumbbellPulloverQuaternion } from "./dumbbell-pullover-pose";
 import { isBarbellRow } from "./row-variants";
 import { PULLING_EXERCISES } from "./scapular-motion";
 import { prepareHandReplacement } from "./gripping-hand-geometry";
@@ -606,7 +608,9 @@ function Athlete({
               ? createElevatedPushUpMuscleMask(g)
               : exercise === "feet-elevated-push-up"
                 ? createFeetElevatedPushUpMuscleMask(g)
-                : createMachineChestPressMuscleMask(g),
+                : exercise === "dumbbell-pullover"
+                  ? createDumbbellPulloverMuscleMask(g)
+                  : createMachineChestPressMuscleMask(g),
       ),
     );
     rig.handReplacements.forEach((replacement) =>
@@ -637,6 +641,8 @@ function Athlete({
     bar.current?.position.copy(pose.bar);
     if (exercise === "goblet-squat") {
       bar.current?.quaternion.copy(pose.tilt);
+    } else if (exercise === "dumbbell-pullover") {
+      bar.current?.quaternion.copy(getDumbbellPulloverQuaternion(depth));
     } else {
       bar.current?.quaternion.identity();
     }
@@ -733,7 +739,7 @@ function Athlete({
         </group>
       ) : exercise === "sumo-dumbbell-squat" ? (
         <group ref={bar}><SumoDumbbell /></group>
-      ) : exercise === "goblet-squat" ? (
+      ) : exercise === "goblet-squat" || exercise === "dumbbell-pullover" ? (
         <group ref={bar}>
           <GobletDumbbell />
         </group>
@@ -801,6 +807,19 @@ function getCameraParams(
         return { position: [0, 1.55, -3.45], target };
       default:
         return { position: [2.6, 1.45, 2.55], target };
+    }
+  }
+  if (exercise === "dumbbell-pullover") {
+    const target: [number, number, number] = [0, 0.58, 0.05];
+    switch (view) {
+      case "front":
+        return { position: [0, 1.7, 3.3], target };
+      case "side":
+        return { position: [3.4, 1.0, 0.05], target };
+      case "back":
+        return { position: [-0.35, 1.75, -3.1], target };
+      default:
+        return { position: [2.5, 1.55, 2.5], target };
     }
   }
   if (exercise === "rope-pushdown" || exercise === "straight-bar-pushdown") {
@@ -1171,7 +1190,7 @@ export default function ExerciseScene(props: SceneProps) {
       <StudioPlatform />
 
       {/* Banco olímpico / plano para supino reto (barra ou halteres) */}
-      {(benchPress || props.exercise === "skull-crusher" || props.exercise === "flat-dumbbell-press" || props.exercise === "flat-dumbbell-fly" || props.exercise === "smith-bench-press") && <Bench />}
+      {(benchPress || props.exercise === "skull-crusher" || props.exercise === "flat-dumbbell-press" || props.exercise === "flat-dumbbell-fly" || props.exercise === "smith-bench-press" || props.exercise === "dumbbell-pullover") && <Bench />}
       {props.exercise === "smith-bench-press" && <SmithMachineFrame />}
       {props.exercise === "incline-smith-press" && <SmithMachineFrame railOffset={SMITH_PRESS_RAIL_Z.incline + 0.035} />}
       {props.exercise === "decline-smith-press" && <SmithMachineFrame railOffset={SMITH_PRESS_RAIL_Z.decline + 0.035} stopHeight={0.46} />}

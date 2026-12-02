@@ -255,6 +255,17 @@ const LAB_MEDIA_DATA: Partial<Record<ExerciseAnimation, GetExerciseMedia200>> = 
     attributionUrl: null,
     instructions: EXERCISE_ANIMATIONS["feet-elevated-push-up"].instructions,
   },
+  "dumbbell-pullover": {
+    exerciseId: EXERCISE_ANIMATIONS["dumbbell-pullover"].id,
+    hasMedia: false,
+    mediaType: null,
+    startImagePath: null,
+    endImagePath: null,
+    motionPath: null,
+    attributionName: null,
+    attributionUrl: null,
+    instructions: EXERCISE_ANIMATIONS["dumbbell-pullover"].instructions,
+  },
 };
 
 export default function Exercise3DLab() {
@@ -396,6 +407,15 @@ export default function Exercise3DLab() {
       cues: [
         EXERCISE_ANIMATIONS["feet-elevated-push-up"].instructions.setup,
         EXERCISE_ANIMATIONS["feet-elevated-push-up"].instructions.execution,
+      ],
+    },
+    "dumbbell-pullover": {
+      primary: EXERCISE_ANIMATIONS["dumbbell-pullover"].muscles.primary.join(", "),
+      secondary: EXERCISE_ANIMATIONS["dumbbell-pullover"].muscles.secondary.join(", "),
+      cadence: "Descida controlada em arco atrás da cabeça, pausa breve e retorno suave.",
+      cues: [
+        EXERCISE_ANIMATIONS["dumbbell-pullover"].instructions.setup,
+        EXERCISE_ANIMATIONS["dumbbell-pullover"].instructions.execution,
       ],
     },
     "machine-chest-press": {

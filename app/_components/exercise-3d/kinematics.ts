@@ -31,6 +31,7 @@ import { getProneLegCurlPose } from "./prone-leg-curl-pose";
 import { getKneelingPushUpPose } from "./kneeling-push-up-pose";
 import { getElevatedPushUpPose } from "./elevated-push-up-pose";
 import { getFeetElevatedPushUpPose } from "./feet-elevated-push-up-pose";
+import { getDumbbellPulloverPose } from "./dumbbell-pullover-pose";
 
 const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
 const X = v(1, 0, 0);
@@ -135,6 +136,7 @@ export function getExercisePose(
   if (exercise === "kneeling-push-up") return getKneelingPushUpPose(depth);
   if (exercise === "elevated-push-up") return getElevatedPushUpPose(depth);
   if (exercise === "feet-elevated-push-up") return getFeetElevatedPushUpPose(depth);
+  if (exercise === "dumbbell-pullover") return getDumbbellPulloverPose(depth);
   if (exercise === "hack-squat") return getHackSquatPose(depth);
   if (exercise === "leg-press-45") return getLegPress45Pose(depth);
   if (exercise === "horizontal-leg-press") return getHorizontalLegPressPose(depth);
@@ -546,7 +548,8 @@ export function createPoseDriver(bones: ReadonlyMap<string, Bone>) {
         exercise === "leg-press-45" ||
         exercise === "horizontal-leg-press" ||
         exercise === "stiff" ||
-        exercise === "hip-thrust"
+        exercise === "hip-thrust" ||
+        exercise === "dumbbell-pullover"
       ) {
         bones.get(`forearm_${suffix}`)!.quaternion.copy(limb.handRotation);
         wristSupport?.quaternion.copy(limb.handRotation);

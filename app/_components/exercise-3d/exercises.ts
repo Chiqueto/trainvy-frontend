@@ -24,6 +24,7 @@ import { PRONE_LEG_CURL_INSTRUCTIONS } from "./prone-leg-curl-instructions";
 import { KNEELING_PUSH_UP_INSTRUCTIONS } from "./kneeling-push-up-instructions";
 import { ELEVATED_PUSH_UP_INSTRUCTIONS } from "./elevated-push-up-instructions";
 import { FEET_ELEVATED_PUSH_UP_INSTRUCTIONS } from "./feet-elevated-push-up-instructions";
+import { DUMBBELL_PULLOVER_INSTRUCTIONS } from "./dumbbell-pullover-instructions";
 
 import { LAT_PULLDOWN_INSTRUCTIONS } from "./lat-pulldown-instructions";
 
@@ -89,7 +90,8 @@ export type ExerciseAnimation =
   | "sumo-dumbbell-squat"
   | "kneeling-push-up"
   | "elevated-push-up"
-  | "feet-elevated-push-up";
+  | "feet-elevated-push-up"
+  | "dumbbell-pullover";
 
 export interface ExerciseDefinition {
   name: string;
@@ -360,6 +362,26 @@ export const EXERCISE_ANIMATIONS = {
       ],
     },
   },
+  "dumbbell-pullover": {
+    name: "Pullover com Halter",
+    equipment: "Banco reto e um halter vertical sustentado pelas duas mãos",
+    id: "36ed79fa-48ce-40f9-8f78-7e84aa9db1e7",
+    instructions: DUMBBELL_PULLOVER_INSTRUCTIONS,
+    muscles: {
+      primary: [
+        "Peitoral maior (porções esternocostal e clavicular)",
+        "Latíssimo do dorso",
+      ],
+      secondary: [
+        "Redondo maior",
+        "Serrátil anterior",
+        "Tríceps braquial (cabeça longa, lateral e medial)",
+        "Deltoide posterior e anterior",
+        "Reto abdominal e oblíquo externo",
+        "Músculos estabilizadores do punho",
+      ],
+    },
+  },
 } satisfies Record<ExerciseAnimation, ExerciseDefinition>;
 
 // Conhecidos IDs legados de exercícios antes do catálogo canônico global
@@ -437,6 +459,8 @@ export function getExerciseAnimation(
   if (id === EXERCISE_ANIMATIONS["elevated-push-up"].id) return "elevated-push-up";
   if (id === EXERCISE_ANIMATIONS["feet-elevated-push-up"].id)
     return "feet-elevated-push-up";
+  if (id === EXERCISE_ANIMATIONS["dumbbell-pullover"].id)
+    return "dumbbell-pullover";
   if (name) {
     const normalized = name
       .trim()
@@ -601,6 +625,18 @@ export function getExerciseAnimation(
       ].includes(normalized)
     ) {
       return "feet-elevated-push-up";
+    }
+
+    if (
+      [
+        "pullover com halter",
+        "pullover com halteres",
+        "pullover reto com halter",
+        "dumbbell pullover",
+        "supine dumbbell pullover",
+      ].includes(normalized)
+    ) {
+      return "dumbbell-pullover";
     }
 
     if (
